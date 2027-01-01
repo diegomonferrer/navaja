@@ -1,0 +1,5 @@
+import {pipeline,env} from './lib/v/transformers.js';
+env.allowLocalModels=false;let P=null,cu='';
+const MOD={rapido:'onnx-community/whisper-base_timestamped',preciso:'onnx-community/whisper-small_timestamped'};
+self.onmessage=async({data:m})=>{try{if(m.q==='carga'){let gpu=false;try{gpu=!!(navigator.gpu&&await navigator.gpu.requestAdapter())}catch(e){}const k=m.mod+gpu;if(cu!==k){P&&await P.dispose();P=null;const tot={};P=await pipeline('automatic-speech-recognition',MOD[m.mod],{device:gpu?'webgpu':'wasm',dtype:gpu?{encoder_model:'fp32',decoder_model_merged:'q4'}:'q8',progress_callback:x=>{if(x.total&&x.file){tot[x.file]=[x.loaded||0,x.total];const v=Object.values(tot);postMessage({r:'baja',a:v.reduce((s,z)=>s+z[0],0),b:v.reduce((s,z)=>s+z[1],0)})}}});cu=k;await P(new Float32Array(16000),{language:'es',task:'transcribe'})}postMessage({r:'lista',gpu})}
+if(m.q==='lee'){const o={task:m.task||'transcribe',return_timestamps:'word',chunk_length_s:30};if(m.lang)o.language=m.lang;const r=await P(m.au,o);postMessage({r:'texto',i:m.i,w:(r.chunks||[]).map(c=>({t:c.text,a:c.timestamp[0],b:c.timestamp[1]}))})}}catch(e){postMessage({r:'error',e:String(e&&e.message||e)})}};
